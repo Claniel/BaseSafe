@@ -1,0 +1,24 @@
+name: Something still rotates or the pack does not load
+description: Tell us what you saw
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Minecraft version
+      placeholder: "26.4.1"
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: Which BaseSafe zip
+      placeholder: "BaseSafe-1.20.2-to-26.4.1.zip"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Which block, other packs or mods you use, and a screenshot if you can. Crop out your coordinates!
+    validations:
+      required: true

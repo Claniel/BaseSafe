@@ -1,0 +1,80 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  build:
+    name: Build every pack from Mojang's files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # Only small JSON extracted from each game version is kept, so new versions are the only downloads.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/versions
+          key: versions-v1-${{ github.run_id }}
+          restore-keys: versions-v1-
+      - run: python -m basesafe.build -o dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packs
+          path: dist
+          if-no-files-found: error
+
+  in-game:
+    name: In the real game (Minecraft ${{ matrix.minecraft }})
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ["26.4.1", "1.21.4"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packs
+          path: dist
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install a virtual screen and software graphics
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - name: Start Minecraft and run the checks
+        working-directory: gametest
+        run: |
+          export BASESAFE_PACK="$(ls "$GITHUB_WORKSPACE"/dist/BaseSafe-1.20.2-to-*.zip)"
+          xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew --no-daemon -p "mc-${{ matrix.minecraft }}" runClientGameTest
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-${{ matrix.minecraft }}
+          path: gametest/mc-${{ matrix.minecraft }}/build/run/clientGameTest/screenshots
+          if-no-files-found: ignore

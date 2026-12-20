@@ -1,0 +1,39 @@
+// Same game test on Minecraft 1.21.4, the last version family that reads the old
+// pack.mcmeta fields (pack_format, supported_formats, overlay formats).
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = '1.0.0'
+group = 'dev.basesafe'
+
+sourceSets.main {
+	java.srcDir '../common/java'
+	resources.srcDir '../common/resources'
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = false
+		modId = 'basesafe-gametest'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true // Running the game for the tests means agreeing to the Minecraft EULA.
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}

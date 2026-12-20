@@ -1,0 +1,74 @@
+name: Release
+
+# Every day: if Mojang has published a new Minecraft release, build, test and publish BaseSafe for it.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish again even if this Minecraft version already has a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  check:
+    name: Look for a new Minecraft release
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          mc="$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r .latest.release)"
+          tag="mc-$mc"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$FORCE" != "true" ]; then
+              echo "Minecraft $mc already has a release, nothing to do."
+              exit 0
+            fi
+            n=2
+            while gh release view "$tag-r$n" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; do n=$((n + 1)); done
+            tag="$tag-r$n"
+          fi
+          echo "Will publish $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish the release
+    needs: [check, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: packs
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          cp dist/BaseSafe-1.20.2-to-*.zip dist/BaseSafe.zip
+          python -m basesafe.notes dist/packs.json "$TAG" > notes.md
+          mc="$(jq -r .latest dist/packs.json)"
+          gh release create "$TAG" dist/*.zip dist/packs.json \
+            --title "BaseSafe for Minecraft $mc" --notes-file notes.md --target "$GITHUB_SHA" --latest

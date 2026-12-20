@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "basesafe-gametest",
+  "version": "1.0.0",
+  "name": "BaseSafe game test",
+  "description": "Checks the BaseSafe resource pack inside the real game.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.basesafe.gametest.RotationTest"]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "fabric-api": "*",
+    "minecraft": "*"
+  }
+}

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BaseSafe: stream Minecraft without leaking your base</title>
+<meta name="description" content="A tiny Minecraft resource pack that stops block rotations from revealing your coordinates in screenshots and streams. Works with any texture pack, no mods.">
+<meta property="og:title" content="BaseSafe: stream Minecraft without leaking your base">
+<meta property="og:description" content="Grass, sand and stone rotations give away your coordinates. BaseSafe makes them all the same.">
+<meta property="og:image" content="https://claniel.github.io/BaseSafe/arrows.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; --g: #3dffa2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; background: radial-gradient(1100px 600px at 50% -220px, #123a2c, #0b0d12 70%); color: #e8eaed; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 60px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  header img { width: 56px; height: 56px; border-radius: 12px; image-rendering: pixelated; }
+  h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.1; margin: 22px 0 12px; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; color: var(--g); }
+  .lead { font-size: 19px; color: #c4c9d2; max-width: 720px; }
+  .card { background: #11151c; border: 1px solid #262c38; border-radius: 16px; padding: 22px; margin: 26px 0; }
+  label { font-weight: 700; display: block; margin-bottom: 8px; }
+  select { font: inherit; background: #0b0d12; color: #e8eaed; border: 1px solid #3a4150; border-radius: 10px; padding: 10px 12px; min-width: 200px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  a.btn { display: inline-block; padding: 12px 20px; border-radius: 12px; font-weight: 800; text-decoration: none; background: var(--g); color: #06140e; }
+  a.btn.off { pointer-events: none; opacity: .5; }
+  a.ghost { color: #b8c0cc; }
+  #file { color: #9aa3b2; font-size: 14px; margin-top: 10px; }
+  img.hero { width: 100%; border-radius: 14px; border: 1px solid #262c38; }
+  ol li { margin: 6px 0; }
+  code { background: #161a22; border: 1px solid #262c38; padding: 2px 6px; border-radius: 6px; font-size: 14px; }
+  footer { text-align: center; color: #7d8594; font-size: 13px; margin-top: 40px; } footer a { color: #b8c0cc; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.png" alt=""><strong>BaseSafe</strong></header>
+  <h1>Stream Minecraft without <em>leaking your base</em>.</h1>
+  <p class="lead">Grass, sand, stone and 35 more blocks are turned by an angle that comes from their exact coordinates. One screenshot or one frame of a stream can be enough to find you. BaseSafe makes every one of them face the same way. Any texture pack, no mods, about 25 KB.</p>
+
+  <div class="card">
+    <label for="ver">Your Minecraft version (Java Edition)</label>
+    <div class="row">
+      <select id="ver"><option>Loading versions...</option></select>
+      <a id="dl" class="btn off" href="https://github.com/Claniel/BaseSafe/releases/latest">⬇️ Download</a>
+      <a class="ghost" href="https://github.com/Claniel/BaseSafe/releases/latest">All files</a>
+    </div>
+    <div id="file"></div>
+  </div>
+
+  <img class="hero" src="arrows.png" alt="Left, vanilla Minecraft: arrows on each block point in different directions. Right, with BaseSafe: all arrows point the same way.">
+  <p style="font-size:14px;color:#9aa3b2">Real screenshots from the automated in-game test. The arrows are only a test texture to show each block's rotation. With normal textures the pack looks just like vanilla.</p>
+
+  <div class="card">
+    <strong>Install</strong>
+    <ol>
+      <li>Download the zip for your version above.</li>
+      <li>In Minecraft open <b>Options &gt; Resource Packs &gt; Open Pack Folder</b> and drop the zip in. Don't unzip it.</li>
+      <li>Move BaseSafe to the right side and put it at the top. Click <b>Done</b>.</li>
+    </ol>
+    Running a server? Send it to every player with <code>resource-pack</code> in <code>server.properties</code>. <a class="ghost" href="https://github.com/Claniel/BaseSafe#for-server-owners">How</a>
+  </div>
+</main>
+<footer>Open source, MIT · <a href="https://github.com/Claniel/BaseSafe">GitHub</a> · <a href="https://github.com/sponsors/Claniel">💖 Sponsor</a><br>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</footer>
+<script>
+// Picks the right zip from the latest release for the chosen version.
+const key = v => v.split(".").map(Number);
+const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+const sel = document.getElementById("ver"), dl = document.getElementById("dl"), info = document.getElementById("file");
+fetch("https://api.github.com/repos/Claniel/BaseSafe/releases/latest").then(r => r.json()).then(rel => {
+  const packs = [];
+  for (const a of rel.assets || []) {
+    let m = a.name.match(/^BaseSafe-(\d[\d.]*)-to-(\d[\d.]*)\.zip$/) || a.name.match(/^BaseSafe-(\d[\d.]*)-(\d[\d.]*)\.zip$/);
+    if (m) { packs.push({ from: m[1], to: m[2], a }); continue; }
+    m = a.name.match(/^BaseSafe-(\d[\d.]*)\.zip$/);
+    if (m) packs.push({ from: m[1], to: m[1], a });
+  }
+  // The release notes carry the full version list in a hidden comment.
+  const hidden = (rel.body || "").match(/<!-- versions: ([^>]*) -->/);
+  const list = hidden ? hidden[1].split(",").map(v => v.trim()) : packs.flatMap(p => [p.from, p.to]);
+  return { packs, list };
+}).then(({ packs, list }) => {
+  const newest = packs.reduce((m, p) => cmp(p.to, m) > 0 ? p.to : m, "0");
+  const all = list.filter(v => cmp(v, "1.8.9") >= 0 && cmp(v, newest) <= 0).sort(cmp).reverse();
+  sel.innerHTML = all.map(v => `<option>${v}</option>`).join("");
+  const pick = () => {
+    const v = sel.value, p = packs.find(p => cmp(v, p.from) >= 0 && cmp(v, p.to) <= 0);
+    if (p) { dl.href = p.a.browser_download_url; dl.classList.remove("off"); info.textContent = `${p.a.name} · ${(p.a.size / 1024).toFixed(0)} KB`; }
+    else { dl.classList.add("off"); info.textContent = "No pack for this version yet."; }
+  };
+  sel.onchange = pick; pick();
+}).catch(() => { sel.innerHTML = "<option>Open the releases page</option>"; dl.classList.remove("off"); });
+</script>
+</body>
+</html>
